@@ -189,7 +189,7 @@ public class CreatePersonHandler : ICommandHandler<CreatePerson>
 ### Implementing your Event Handler
 
 ```csharp
-public class PersonCreatedEventHandler : IEventHandler<PersonCreated>
+public class PersonCreatedHandler : IEventHandler<PersonCreated>
 {
     public Task ExecuteAsync(PersonCreated @event)
     {
@@ -199,7 +199,6 @@ public class PersonCreatedEventHandler : IEventHandler<PersonCreated>
     }
 }
 ```
-
 
 The full Autofac example looks like:
 ```csharp
@@ -214,19 +213,24 @@ builder.RegisterType<EventPublisher>().As<IEventPublisher>().InstancePerLifetime
 builder.RegisterType<AutofacEventRouter>().As<IEventRouter>();
 builder.RegisterType<AutofacCommandDispatcher>().As<ICommandDispatcher>();
 
+// your Event Store implementation
+builder.RegisterType<YourEventStore>().As<IEventStore>();
+
 var genericCommandHandler = typeof(ICommandHandler<>);
 
-builder.RegisterAssemblyTypes(typeof(FooCommandHandler).Assembly)
+builder.RegisterAssemblyTypes(typeof(CreatePersonHandler).Assembly)
         .AsClosedTypesOf(genericCommandHandler)
         .AsImplementedInterfaces();
         
 var genericEventHandler = typeof(IEventHandler<>);
 
-builder.RegisterAssemblyTypes(typeof(FooEventHandler).Assembly)
+builder.RegisterAssemblyTypes(typeof(PersonCreatedHandler).Assembly)
         .AsClosedTypesOf(genericEventHandler)
         .AsImplementedInterfaces();
 
 var container = builder.Build();
 ```
+
+**Feel free to choose your DI Container**
 
 ## Soon I'll improve the setup part. :-)
