@@ -15,6 +15,7 @@
 * http://pt.slideshare.net/ziobrando/loosely-coupled-complexity-unleash-the-power-of-your-domain-model-with-command-query-responsibility-segregation-and-event-sourcing
 * http://ookami86.github.io/event-sourcing-in-practice/index.html
 * https://www.youtube.com/watch?v=EkEz3pcLdgY
+* http://pt.slideshare.net/jeppec/cqrs-why-what-how
 
 ### Blogs
 * http://danielwhittaker.me/
