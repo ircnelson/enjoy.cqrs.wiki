@@ -14,6 +14,7 @@ You will need to implement these abstractions:
 * CommandDispatcher
 * IEventRouter
 * IEventStore
+* ITextSerializer
 * ILoggerFactory (you can use the dummy implementation called: NoopLoggerFactory)
 
 You'll need to configure dependencies: 
@@ -29,6 +30,8 @@ builder.RegisterType<Repository>().As<IRepository>();
 builder.Register(c => new IntervalSnapshotStrategy()).As<ISnapshotStrategy>();
 builder.RegisterType<NoopLoggerFactory>().As<ILoggerFactory>().InstancePerLifetimeScope();
 builder.RegisterType<EventPublisher>().As<IEventPublisher>().InstancePerLifetimeScope();
+builder.RegisterType<EventSerializer>().As<IEventSerializer>();
+builder.RegisterType<SnapshotSerializer>().As<ISnapshotSerializer>();
 ```
 
 Register your command handlers:
@@ -156,7 +159,7 @@ public class CreatePerson : Command
 {
     public string Name { get; }
 
-    public CreatePerson(Guid id, string name) : base(id) 
+    public CreatePerson(Guid aggregateId, string name) : base(aggregateId) 
     {
         Name = name;
     }
@@ -200,6 +203,33 @@ public class PersonCreatedHandler : IEventHandler<PersonCreated>
 }
 ```
 
+### Implementing your Text Serializer (using Newtonsoft)
+
+```csharp
+public class JsonTextSerializer : ITextSerializer
+{
+    private readonly JsonSerializerSettings _jsonSerializerSettings = new JsonSerializerSettings
+    {
+        ContractResolver = new CamelCasePropertyNamesContractResolver()
+    };
+
+    public string Serialize(object @object)
+    {
+        return JsonConvert.SerializeObject(@object, _jsonSerializerSettings);
+    }
+
+    public object Deserialize(string textSerialized, string type)
+    {
+        return JsonConvert.DeserializeObject(textSerialized, Type.GetType(type));
+    }
+
+    public T Deserialize<T>(string textSerialized)
+    {
+        return JsonConvert.DeserializeObject<T>(textSerialized, _jsonSerializerSettings);
+    }
+}
+```
+
 The full Autofac example looks like:
 ```csharp
 var builder = new ContainerBuilder();
@@ -210,8 +240,11 @@ builder.RegisterType<Repository>().As<IRepository>();
 builder.Register(c => new IntervalSnapshotStrategy()).As<ISnapshotStrategy>();
 builder.RegisterType<NoopLoggerFactory>().As<ILoggerFactory>().InstancePerLifetimeScope();
 builder.RegisterType<EventPublisher>().As<IEventPublisher>().InstancePerLifetimeScope();
+builder.RegisterType<EventSerializer>().As<IEventSerializer>();
+builder.RegisterType<SnapshotSerializer>().As<ISnapshotSerializer>();
 builder.RegisterType<AutofacEventRouter>().As<IEventRouter>();
 builder.RegisterType<AutofacCommandDispatcher>().As<ICommandDispatcher>();
+builder.RegisterType<JsonTextSerializer>().As<ITextSerializer>();
 
 // your Event Store implementation
 builder.RegisterType<YourEventStore>().As<IEventStore>();
